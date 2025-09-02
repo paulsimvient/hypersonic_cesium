@@ -1,0 +1,62 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Generated files
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.pdf
+*.log
+
+# Data files (keep only source data)
+# aerodynamic_database.json
+# missile_geometry.json
+# missile_geometry.stl
+
+# Configuration files (keep only source configs)
+# su2_config_*.cfg
+
+# Keep important source files
+!simulation/
+!data/
+!geometry/
+!config/
+!requirements.txt
+!README.md
+!OPEN_SOURCE_SETUP.md
+!QUICK_START.md
