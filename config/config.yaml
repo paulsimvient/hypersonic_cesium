@@ -1,0 +1,124 @@
+# Hypersonic System Configuration
+# Real parameters based on HIFiRE and X-43A data
+
+# Missile Physical Properties
+missile:
+  length: 4.5          # m
+  diameter: 0.3        # m
+  mass: 1200           # kg
+  nose_length: 0.6     # m
+  body_length: 3.3     # m
+  tail_length: 0.6     # m
+  nose_radius: 0.01    # m
+  nozzle_exit_diameter: 0.25  # m
+
+# Control Surfaces
+control_surfaces:
+  canard_count: 4
+  canard_span: 0.15    # m
+  canard_chord: 0.08   # m
+  canard_position: 0.8 # fraction of body length
+  fin_count: 4
+  fin_span: 0.2        # m
+  fin_chord: 0.12      # m
+  fin_position: 0.95   # fraction of body length
+
+# Engine Properties
+engine:
+  thrust_max: 2000     # N
+  specific_impulse: 1200  # s
+  fuel_mass: 200       # kg
+
+# CFD Analysis Parameters
+cfd:
+  mach_range: [0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+  alpha_range: [0, 2, 4, 6, 8, 10, 12, 15]  # degrees
+  altitude_range: [0, 10000, 20000, 30000, 40000, 50000]  # m
+  solvers:
+    eilmer:
+      gas_model: "air-5sp-2T"
+      turbulence_model: "k-omega"
+      flux_calculator: "AUSMDV"
+      cfl: 0.5
+      max_iterations: 10000
+    su2:
+      turbulence_model: "SST"
+      numerical_method: "ROE"
+      cfl: 1.0
+      max_iterations: 5000
+
+# Thermal Analysis Parameters
+thermal:
+  tps_materials:
+    carbon_carbon:
+      density: 1800           # kg/m³
+      thermal_conductivity: 15  # W/m-K
+      specific_heat: 1200     # J/kg-K
+      emissivity: 0.85
+      max_temp: 2200          # K
+      ablation_rate: 0.001    # m/s
+      heat_of_ablation: 2.5e7  # J/kg
+    ceramic_tiles:
+      density: 144            # kg/m³
+      thermal_conductivity: 0.05  # W/m-K
+      specific_heat: 1000     # J/kg-K
+      emissivity: 0.9
+      max_temp: 1650          # K
+      ablation_rate: 0.0001   # m/s
+      heat_of_ablation: 1.8e7  # J/kg
+    phenolic_impregnated:
+      density: 1300           # kg/m³
+      thermal_conductivity: 0.3  # W/m-K
+      specific_heat: 1500     # J/kg-K
+      emissivity: 0.8
+      max_temp: 800           # K
+      ablation_rate: 0.01     # m/s
+      heat_of_ablation: 1.2e7  # J/kg
+
+# Trajectory Simulation Parameters
+trajectory:
+  initial_conditions:
+    x0: 0              # m
+    y0: 0              # m
+    z0: 0              # m
+    vx0: 0             # m/s
+    vy0: 0             # m/s
+    vz0: 100           # m/s
+    phi0: 0            # rad
+    theta0: 0.785      # rad (45 degrees)
+    psi0: 0            # rad
+    p0: 0              # rad/s
+    q0: 0              # rad/s
+    r0: 0              # rad/s
+  
+  target:
+    position: [50000, 0, 30000]  # m
+    velocity: [200, 0, 0]        # m/s
+  
+  simulation:
+    time_span: [0, 300]  # seconds
+    time_points: 1000
+    method: "RK45"
+    rtol: 1e-6
+    atol: 1e-8
+
+# Guidance Parameters
+guidance:
+  proportional_navigation:
+    gain: 3.0
+    max_canard_deflection: 0.5  # rad
+
+# Visualization Parameters
+visualization:
+  figure_size: [20, 16]
+  dpi: 100
+  save_format: "png"
+  animation_interval: 50  # ms
+
+# Output Parameters
+output:
+  save_results: true
+  save_plots: true
+  save_animation: true
+  results_directory: "simulation_results"
+  file_formats: ["json", "csv", "stl"]

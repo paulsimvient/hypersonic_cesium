@@ -1,0 +1,42 @@
+
+# Eilmer4 Input File for Hypersonic Analysis
+# Case: mach_0.5_alpha_0.0_alt_0
+# Mach: 0.50, Alpha: 0.0°, Altitude: 0 m
+
+# Gas model
+gas_model = "air-5sp-2T"
+
+# Freestream conditions
+freestream = {
+    "p_inf": 101325.00,
+    "T_inf": 288.15,
+    "v_inf": 170.16,
+    "alpha": 0.00
+}
+
+# Grid settings
+grid = {
+    "file": "missile_grid.su2",
+    "scale": 1.0
+}
+
+# Solver settings
+solver = {
+    "flux_calculator": "AUSMDV",
+    "cfl": 0.5,
+    "max_iterations": 10000,
+    "output_frequency": 100
+}
+
+# Boundary conditions
+boundary_conditions = {
+    "inflow": "supersonic_inflow",
+    "outflow": "supersonic_outflow",
+    "wall": "no_slip_adiabatic"
+}
+
+# Output settings
+output = {
+    "format": "vtk",
+    "variables": ["p", "T", "rho", "vel_x", "vel_y", "vel_z", "mach"]
+}

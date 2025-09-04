@@ -1,0 +1,98 @@
+{
+  "geometry": {
+    "properties": {
+      "volume": 0.29201715582258075,
+      "surface_area": 4.163902907697023,
+      "length": 4.5,
+      "diameter": 0.3,
+      "aspect_ratio": 15.0,
+      "wetted_area": 4.0199029076970225,
+      "canard_area": 0.048,
+      "fin_area": 0.096
+    },
+    "files": [
+      "missile_geometry.stl",
+      "missile_geometry.json"
+    ]
+  },
+  "cfd": {
+    "solver_configs": {
+      "eilmer": {
+        "solver": "eilmer4",
+        "gas_model": "air-5sp-2T",
+        "turbulence_model": "k-omega",
+        "flux_calculator": "AUSMDV",
+        "cfl": 0.5,
+        "max_iterations": 10000
+      },
+      "su2": {
+        "solver": "SU2_CFD",
+        "turbulence_model": "SST",
+        "numerical_method": "ROE",
+        "cfl": 1.0,
+        "max_iterations": 5000,
+        "gpu_acceleration": false,
+        "cuda_arch": "70",
+        "gpu_device": 0,
+        "gpu_platform": "CUDA",
+        "gpu_streams": 4,
+        "gpu_memory_pool": true
+      }
+    },
+    "num_cases": 216
+  },
+  "thermal": {
+    "results": {
+      "time": [
+        0,
+        10,
+        20,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90,
+        100
+      ],
+      "heat_flux": [
+        19834.846664412697,
+        236873.90528114833,
+        1258515.5932895085,
+        2855804.7523892587,
+        4535479.65250171,
+        5916747.702519238,
+        5619394.542743557,
+        4229012.253268748,
+        3059950.2992371516,
+        2213869.8726399406,
+        1615184.4199027875
+      ],
+      "surface_temperature": [
+        300,
+        409.66384503756865,
+        882.6461080044021,
+        1622.131829809842,
+        2399.759098380421,
+        3039.23504746261,
+        2901.5715475664615,
+        2257.8760431799756,
+        1716.6436570542369,
+        1324.9397558518244,
+        1047.770564769809
+      ],
+      "ablation_depth": [
+        0,
+        0,
+        0,
+        0,
+        0.011898437459214073,
+        0.019084606763894736,
+        0.017394870755469482,
+        0.01053306658340096,
+        0,
+        0,
+        0
+      ],
+      "cumulative_ablation": 

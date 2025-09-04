@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hypersonic Strike: Wargame</title>
+    
+    <!-- Cesium.js -->
+    <script src="https://cesium.com/downloads/cesiumjs/releases/1.111/Build/Cesium/Cesium.js"></script>
+    <link href="https://cesium.com/downloads/cesiumjs/releases/1.111/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+    
+    <!-- Game Styles -->
+            <link rel="stylesheet" href="styles.css?v=2">
+    
+    <!-- Game Scripts -->
+    <script src="game.js" defer></script>
+</head>
+<body>
+    <!-- Game Header -->
+    <div id="gameHeader">
+        <h1>🚀 Hypersonic Strike: Wargame</h1>
+        <div id="gameStats">
+            <span id="turnCounter">Turn: 1</span>
+            <span id="score">Score: 0</span>
+            <span id="missiles">Missiles: 5</span>
+        </div>
+    </div>
+
+    <!-- Game Controls Panel -->
+    <div id="gameControls">
+        <div class="controlSection">
+            <h3>🎯 Mission Control</h3>
+            <div class="controlGroup">
+                <label for="launchSite">Launch Site:</label>
+                                 <select id="launchSite">
+                     <option value="us_west">US West Coast</option>
+                     <option value="us_east">US East Coast</option>
+                     <option value="okinawa">Okinawa Base</option>
+                     <option value="guam">Guam Base</option>
+                 </select>
+            </div>
+            
+            <div class="controlGroup">
+                <label for="targetSite">Target:</label>
+                                 <select id="targetSite">
+                     <option value="taiwan_strait">Taiwan Strait</option>
+                     <option value="coastal_radar">Coastal Radar</option>
+                     <option value="command_center">Command Center</option>
+                     <option value="missile_silo">Missile Silo</option>
+                 </select>
+            </div>
+            
+            <div class="controlGroup">
+                <label for="missileType">Missile Type:</label>
+                <select id="missileType">
+                    <option value="conventional">Conventional</option>
+                    <option value="nuclear">Nuclear</option>
+                    <option value="penetrator">Penetrator</option>
+                </select>
+            </div>
+            
+            <button id="launchButton" class="launchBtn">🚀 LAUNCH MISSILE</button>
+        </div>
+        
+        <div class="controlSection">
+            <h3>📊 Battle Status</h3>
+            <div id="battleStatus">
+                <div>Targets Hit: <span id="targetsHit">0</span></div>
+                <div>Missiles Lost: <span id="missilesLost">0</span></div>
+                <div>Success Rate: <span id="successRate">0%</span></div>
+            </div>
+        </div>
+        
+        <div class="controlSection">
+            <h3>🎮 Game Controls</h3>
+            <button id="newGameBtn">🆕 New Game</button>
+            <button id="pauseBtn">⏸️ Pause</button>
+                            <button id="helpBtn">❓ Help</button>
+                <button id="graphsBtn">📊 Graphs</button>
+            </div>
+        </div>
+
+    <!-- Cesium 3D Globe Container -->
+    <div id="cesiumContainer"></div>
+
+    <!-- Game Messages -->
+    <div id="gameMessages"></div>
+
+    <!-- Mission Briefing Modal -->
+    <div id="missionModal" class="modal">
+        <div class="modalContent">
+            <h2>🎯 Mission Briefing</h2>
+            <p>You are a strategic missile commander. Your mission is to successfully strike enemy targets using hypersonic boost-glide weapons.</p>
+            <div id="missionObjectives">
+                <h3>Objectives:</h3>
+                <ul>
+                    <li>Hit 3 targets to win</li>
+                    <li>Manage your missile inventory</li>
+                    <li>Avoid enemy defenses</li>
+                </ul>
+            </div>
+            <button id="startMissionBtn">Start Mission</button>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameOverModal" class="modal">
+        <div class="modalContent">
+            <h2 id="gameOverTitle">Game Over</h2>
+            <div id="gameOverStats"></div>
+            <button id="playAgainBtn">Play Again</button>
+        </div>
+    </div>
+</body>
+</html>

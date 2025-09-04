@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hypersonic Missile Trajectory - Taiwan Strait</title>
+    <script src="https://cesium.com/downloads/cesiumjs/releases/1.95/Build/Cesium/Cesium.js"></script>
+    <link href="https://cesium.com/downloads/cesiumjs/releases/1.95/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+        #cesiumContainer {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+        .info-panel {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 1000;
+            max-width: 350px;
+        }
+        .controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 1000;
+        }
+        .controls button {
+            background: #059669;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            display: block;
+            width: 100%;
+        }
+        .controls button:hover {
+            opacity: 0.8;
+        }
+        .controls button.pause { background: #DC2626; }
+        .controls button.reset { background: #2563EB; }
+        .controls button.follow { background: #D97706; }
+        
+        .graphs-panel {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 1000;
+            width: 600px;
+            height: 400px;
+        }
+        
+        .advanced-graphs-panel {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 1000;
+            width: 500px;
+            height: 400px;
+        }
+        .graph-container {
+            width: 100%;
+            height: 300px;
+            margin-top: 10px;
+        }
+        .graph-tabs {
+            display: flex;
+            margin-bottom: 10px;
+        }
+        .graph-tab {
+            background: #333;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            margin-right: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .graph-tab.active {
+            background: #059669;
+        }
+        .graph-tab:hover {
+            opacity: 0.8;
+        }
+        
+        .advanced-graph-tabs {
+            display: flex;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .advanced-graph-tab {
+            background: #333;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            margin-right: 5px;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        .advanced-graph-tab.active {
+            background: #FF9800;
+        }
+        .advanced-graph-tab:hover {
+            opacity: 0.8;
+        }
+        .advanced-graph-container {
+            width: 100%;
+            height: 300px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="cesiumContainer"></div>
+    
+    <div class="info-panel">
+        <h3>🚀 Hypersonic Missile Trajectory</h3>
+        <p><strong>Launch:</strong> Taiwan Strait (24.0°N, 120.0°E)</p>
+        <p><strong>Target:</strong> <span id="targetDistance">Loading...</span></p>
+        <p><strong>Max Mach:</strong> <span id="maxMach">Loading...</span></p>
+        <p><strong>Max Altitude:</strong> <span id="maxAltitude">Loading...</span></p>
+        <p><strong>Data Points:</strong> <span id="dataPoints">Loading...</span></p>
+        <p><strong>Real 6-DOF Simulation</strong> ✅</p>
+        <p><strong>World Terrain & Tiles</strong> ✅</p>
+        <hr>
+        <p><strong>Simulation Time:</strong> <span id="sim-time">0.0s</span></p>
+        <p><strong>Flight Progress:</strong> <span id="flight-progress">0%</span></p>
+        <p><strong>Current Position:</strong> <span id="current-pos">--</span></p>
+        <hr>
+        <p><em>Use mouse to navigate: Click+drag to rotate, scroll to zoom</em></p>
+    </div>
+
+    <div class="controls">
+        <h4>Trajectory Controls</h4>
+        <button id="playBtn">▶️ Play</button>
+        <button id="pauseBtn" class="pause">⏸️ Pause</button>
+        <button id="resetBtn" class="reset">🔄 Reset</button>
+        <button id="followBtn" class="follow">📷 Follow</button>
+        <button id="testMarkerBtn" style="background: #6B7280; margin-top: 10px;">🧪 Test Marker</button>
+        <hr style="margin: 10px 0; border-color: #555;">
+        <div style="margin: 10px 0;">
+            <label style="display: block; margin-bottom: 5px;">Speed: <span id="speedValue">1.0x</span></label>
+            <input type="range" id="speedSlider" min="0.1" max="5.0" step="0.1" value="1.0" style="width: 100%;">
+        </div>
+        <div style="margin: 10px 0;">
+            <label style="display: block; margin-bottom: 5px;">Quality: <span id="qualityValue">60 FPS</span></label>
+            <input type="range" id="qualitySlider" min="30" max="120" step="30" value="60" style="width: 100%;">
+        </div>
+    </div>
+
+    <div class="graphs-panel">
+        <h4>📊 Flight Data Graphs</h4>
+        <div class="graph-tabs">
+            <button class="graph-tab active" onclick="showGraph('altitude')">Altitude</button>
+            <button class="graph-tab" onclick="showGraph('velocity')">Velocity</button>
+            <button class="graph-tab" onclick="showGraph('mach')">Mach Number</button>
+        </div>
+        <div class="graph-container">
+            <canvas id="flightGraph" width="560" height="280"></canvas>
+        </div>
+    </div>
+
+    <div class="advanced-graphs-panel">
+        <h4>🚀 Advanced Flight Analysis</h4>
+        <div class="advanced-graph-tabs">
+            <button class="advanced-graph-tab active" onclick="showAdvancedGraph('heat_flux')">Heat Flux</button>
+            <button class="advanced-graph-tab" onclick="showAdvancedGraph('surface_temp')">Surface Temp</button>
+            <button class="advanced-graph-tab" onclick="showAdvancedGraph('acceleration')">Acceleration</button>
+            <button class="advanced-graph-tab" onclick="showAdvancedGraph('range')">Range</button>
+        </div>
+        <div class="advanced-graph-container">
+            <canvas id="advancedGraph" width="460" height="280"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // Set your Cesium access token
+        Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MTg5NmQ4Mi03Y2M0LTRkODktYTdjYy0yYjdhMWZkNDBlNjQiLCJpZCI6MTkwODM4LCJpYXQiOjE3NTY5MDY4NzV9.Ybq97bp7FywZCtH7WZaViwFrYcgBKgCyPmlV6DXDUrY';
+
+        // Create Cesium viewer with stable configuration
+        const viewer = new Cesium.Viewer('cesiumContainer', {
+            homeButton: false,
+            sceneModePicker: false,
+            baseLayerPicker: false,
+            navigationHelpButton: false,
+            animation: false,
+            timeline: false,
+            fullscreenButton: false,
+            geocoder: false,
+            infoBox: false,
+            selectionIndicator: false
+        });
+
+        // Global variables for animation
+        let trajectoryData;
+        let isPlaying = false;
+        let currentIndex = 0;
+        let animationId;
+        let missileEntity;
+        let lastUpdateTime = 0;
+        let frameRate = 60; // Target 60 FPS for smooth animation
+        let timeStep = 1000 / frameRate; // Time between frames in ms
+        let animationSpeed = 1.0; // Real-time speed multiplier
+
+        // Load REAL trajectory data from your 6-DOF simulation
+        fetch('./cesium_trajectory.json')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                // Verify we have real data structure
+                if (!data.trajectory || !data.trajectory.positions || !data.trajectory.properties) {
+                    throw new Error('Invalid data structure in cesium_trajectory.json');
+                }
+                
+                trajectoryData = {
+                    positions: data.trajectory.positions,
+                    properties: {
+                        altitude: data.trajectory.properties.altitude || [],
+                        velocity: data.trajectory.properties.velocity || [],
+                        mach: data.trajectory.properties.mach || [],
+                        heat_flux: data.trajectory.properties.heat_flux || [],
+                        surface_temp: data.trajectory.properties.surface_temp || []
+                    }
+                };
+                
+                // Verify we have substantial data (not just a few points)
+                if (trajectoryData.positions.length < 10) {
+                    throw new Error('Insufficient trajectory data points');
+                }
+                
+                console.log('✅ Loaded REAL trajectory data from cesium_trajectory.json');
+                console.log('✅ Real 6-DOF simulation with', trajectoryData.positions.length, 'data points');
+                console.log('✅ Real altitude range:', Math.min(...trajectoryData.properties.altitude).toFixed(1), 'to', Math.max(...trajectoryData.properties.altitude).toFixed(1), 'meters');
+                console.log('✅ Real velocity range:', Math.min(...trajectoryData.properties.velocity).toFixed(1), 'to', Math.max(...trajectoryData.properties.velocity).toFixed(1), 'm/s');
+                console.log('✅ Real Mach range:', Math.min(...trajectoryData.properties.mach).toFixed(2), 'to', Math.max(...trajectoryData.properties.mach).toFixed(2));
+                
+                // Log all available properties for debugging
+                console.log('🔍 All available properties in JSON:', Object.keys(data.trajectory.properties));
+                if (data.trajectory.properties.heat_flux) {
+                    console.log('🔥 Heat flux data available:', data.trajectory.properties.heat_flux.length, 'points');
+                }
+                if (data.trajectory.properties.surface_temp) {
+                    console.log('🌡️ Surface temp data available:', data.trajectory.properties.surface_temp.length, 'points');
+                }
+                
+                // Update info panel with real data values
+                updateInfoPanel();
+                
+                // Initialize the trajectory after data is loaded
+                initializeTrajectory();
+            })
+            .catch(error => {
+                console.error('❌ ERROR: Could not load REAL trajectory data:', error.message);
+                console.error('❌ This app requires the real cesium_trajectory.json file from your 6-DOF simulation');
+                console.error('❌ Please ensure cesium_trajectory.json is in the same folder as this HTML file');
+                
+                // Show error message to user instead of using fake data
+                document.body.innerHTML = `
+                    <div style="
+                        position: fixed;
+                        top: 50%;
+                        left: 50%;
+                        transform: translate(-50%, -50%);
+                        background: #d32f2f;
+                        color: white;
+                        padding: 40px;
+                        border-radius: 10px;
+                        text-align: center;
+                        font-family: Arial, sans-serif;
+                        max-width: 500px;
+                        z-index: 10000;
+                    ">
+                        <h2>❌ REAL DATA REQUIRED</h2>
+                        <p><strong>This app requires your real 6-DOF simulation data!</strong></p>
+                        <p>The file <code>cesium_trajectory.json</code> could not be loaded.</p>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                        <hr>
+                        <p><strong>To fix this:</strong></p>
+                        <ol style="text-align: left;">
+                            <li>Run <code>python simulation/trajectory_rom_real.py</code></li>
+                            <li>Ensure <code>cesium_trajectory.json</code> is generated</li>
+                            <li>Place it in the same folder as this HTML file</li>
+                            <li>Refresh this page</li>
+                        </ol>
+                        <p><em>This app will NOT work with fake/placeholder data.</em></p>
+                    </div>
+                `;
+            });
+
+        // Function to initialize trajectory after data loads
+        function initializeTrajectory() {
+            // Set initial view to launch location (Taiwan Strait)
+            viewer.camera.setView({
+                destination: Cesium.Cartesian3.fromDegrees(120.0, 24.0, 100000),
+                orientation: {
+                    heading: Cesium.Math.toRadians(0),
+                    pitch: Cesium.Math.toRadians(-45),
+                    roll: 0.0
+                }
+            });
+
+            // Create trajectory path
+            positions = trajectoryData.positions.map(pos => 
+                Cesium.Cartesian3.fromDegrees(pos[0], pos[1], pos[2])
+            );
+
+            const trajectoryEntity = viewer.entities.add({
+                name: 'Hypersonic Missile Trajectory',
+                path: {
+                    positions: positions,
+                    width: 5,
+                    material: new Cesium.PolylineGlowMaterialProperty({
+                        glowPower: 0.3,
+                        color: Cesium.Color.YELLOW
+                    }),
+                    show: true
+                }
+            });
+
+            // Create launch location marker (Taiwan Strait)
+            viewer.entities.add({
+                name: 'Launch Site - Taiwan Strait',
+                position: Cesium.Cartesian3.fromDegrees(120.0, 24.0, 0),
+                point: {
+                    pixelSize: 20,
+                    color: Cesium.Color.GREEN,
+                    outlineColor: Cesium.Color.WHITE,
+                    outlineWidth: 3
+                },
+                label: {
+                    text: '🚀 Launch Site (Taiwan Strait)',
+                    font: '16pt sans-serif',
+                    fillColor: Cesium.Color.WHITE,
+                    outlineColor: Cesium.Color.BLACK,
+                    outlineWidth: 3,
+                    style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                    pixelOffset: new Cesium.Cartesian2(0, -50)
+                }
+            });
+
+            // Create target location marker (updated for Taiwan Strait scenario)
+            viewer.entities.add({
+                name: 'Target',
+                position: Cesium.Cartesian3.fromDegrees(125.0, 24.0, 0),
+                point: {
+                    pixelSize: 20,
+                    color: Cesium.Color.RED,
+                    outlineColor: Cesium.Color.WHITE,
+                    outlineWidth: 3
+                },
+                label: {
+                    text: '🎯 Target (500 km)',
+                    font: '16pt sans-serif',
+                    fillColor: Cesium.Color.WHITE,
+                    outlineColor: Cesium.Color.BLACK,
+                    outlineWidth: 3,
+                    style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                    pixelOffset: new Cesium.Cartesian2(0, -50)
+                }
+            });
+
+            // Create missile entity for animation (using a simple point instead of 3D model)
+            missileEntity = viewer.entities.add({
+                name: 'Missile',
+                position: trajectoryData.positions[0],
+                point: {
+                    pixelSize: 15,
+                    color: Cesium.Color.ORANGE,
+                    outlineColor: Cesium.Color.WHITE,
+                    outlineWidth: 2
+                },
+                label: {
+                    text: '🚀 Missile',
+                    font: '14pt sans-serif',
+                    fillColor: Cesium.Color.WHITE,
+                    outlineColor: Cesium.Color.BLACK,
+                    outlineWidth: 2,
+                    style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                    pixelOffset: new Cesium.Cartesian2(0, -40)
+                }
+            });
+            
+            // Initialize the graphs
+            initializeGraph();
+            initializeAdvancedGraph();
+            updateGraph();
+            
+            // Debug: Check what data we have
+            console.log('🔍 === DATA DEBUG ===');
+            console.log('🔍 Trajectory data exists:', !!trajectoryData);
+            if (trajectoryData) {
+                console.log('🔍 Properties available:', Object.keys(trajectoryData.properties));
+                console.log('🔍 Heat flux data length:', trajectoryData.properties.heat_flux?.length || 'N/A');
+                console.log('🔍 Surface temp data length:', trajectoryData.properties.surface_temp?.length || 'N/A');
+                console.log('🔍 Sample heat flux values:', trajectoryData.properties.heat_flux?.slice(0, 5) || 'N/A');
+            }
+            console.log('🔍 === END DATA DEBUG ===');
+            
+            updateAdvancedGraph();
+        }
+
+        // Play trajectory animation with smooth real-time playback
+        function playTrajectory() {
+            if (isPlaying) return;
+            isPlaying = true;
+            currentIndex = 0;
+            lastUpdateTime = performance.now();
+            animateTrajectory();
+        }
+
+        // Animate missile along trajectory with smooth, real-time animation
+        function animateTrajectory(currentTime) {
+            if (!isPlaying || currentIndex >= trajectoryData.positions.length) {
+                isPlaying = false;
+                return;
+            }
+
+            // Calculate smooth interpolation between data points
+            const totalTime = trajectoryData.properties.time ? trajectoryData.properties.time[trajectoryData.properties.time.length - 1] : 300; // Default 300s flight
+            const currentTimeRatio = currentIndex / positions.length;
+            const targetTime = currentTimeRatio * totalTime;
+            
+            // Find the two closest data points for interpolation
+            const index1 = Math.floor(currentIndex);
+            const index2 = Math.min(index1 + 1, positions.length - 1);
+            const fraction = currentIndex - index1;
+            
+            // Interpolate position smoothly
+            const pos1 = trajectoryData.positions[index1];
+            const pos2 = trajectoryData.positions[index2];
+            const interpolatedPos = [
+                pos1[0] + (pos2[0] - pos1[0]) * fraction,
+                pos1[1] + (pos2[1] - pos1[1]) * fraction,
+                pos1[2] + (pos2[2] - pos1[2]) * fraction
+            ];
+            
+            // Update missile position with smooth interpolation
+            missileEntity.position = Cesium.Cartesian3.fromDegrees(
+                interpolatedPos[0], 
+                interpolatedPos[1], 
+                interpolatedPos[2]
+            );
+
+            // Interpolate properties for smooth display
+            let machValue = 0;
+            let altitudeValue = 0;
+            let velocityValue = 0;
+            
+            if (trajectoryData.properties.mach && trajectoryData.properties.mach.length > index2) {
+                machValue = trajectoryData.properties.mach[index1] + 
+                           (trajectoryData.properties.mach[index2] - trajectoryData.properties.mach[index1]) * fraction;
+            }
+            
+            if (trajectoryData.properties.altitude && trajectoryData.properties.altitude.length > index2) {
+                altitudeValue = trajectoryData.properties.altitude[index1] + 
+                               (trajectoryData.properties.altitude[index2] - trajectoryData.properties.altitude[index1]) * fraction;
+            }
+            
+            if (trajectoryData.properties.velocity && trajectoryData.properties.velocity.length > index2) {
+                velocityValue = trajectoryData.properties.velocity[index1] + 
+                               (trajectoryData.properties.velocity[index2] - trajectoryData.properties.velocity[index1]) * fraction;
+            }
+
+            // Update missile label with interpolated stats
+            missileEntity.label.text = `🚀 Missile\nMach: ${machValue.toFixed(2)}\nAlt: ${(altitudeValue/1000).toFixed(1)} km\nVel: ${velocityValue.toFixed(0)} m/s`;
+            
+            // Update current position in info panel
+            updateCurrentPosition(interpolatedPos);
+
+            // Update graph markers smoothly (only every few frames to avoid constant recreation)
+            if (Math.floor(currentIndex) % 2 === 0) { // Update every 2 frames
+                updateGraphMarker(Math.floor(currentIndex));
+                updateAdvancedGraphMarker(Math.floor(currentIndex));
+            }
+
+            // Update real-time display
+            updateRealTimeDisplay(currentIndex, totalTime);
+
+            // Calculate next frame timing for smooth animation
+            currentIndex += animationSpeed * (timeStep / 1000) * (trajectoryData.positions.length / totalTime);
+            
+            // Use requestAnimationFrame for smooth 60 FPS animation
+            if (isPlaying && currentIndex < trajectoryData.positions.length) {
+                animationId = requestAnimationFrame(animateTrajectory);
+            } else {
+                isPlaying = false;
+            }
+        }
+
+        // Pause animation
+        function pauseTrajectory() {
+            isPlaying = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+        }
+
+        // Reset to start
+        function resetTrajectory() {
+            pauseTrajectory();
+            currentIndex = 0;
+            missileEntity.position = trajectoryData.positions[0];
+            missileEntity.label.text = '🚀 Missile';
+            
+            // Reset real-time display
+            updateRealTimeDisplay(0, 300);
+            
+            // Reset camera to launch location
+            viewer.camera.setView({
+                destination: Cesium.Cartesian3.fromDegrees(120.0, 24.0, 100000),
+                orientation: {
+                    heading: Cesium.Math.toRadians(0),
+                    pitch: Cesium.Math.toRadians(-45),
+                    roll: 0.0
+                }
+            });
+        }
+
+        // Follow missile with camera
+        function followMissile() {
+            if (currentIndex < trajectoryData.positions.length) {
+                const pos = trajectoryData.positions[currentIndex];
+                viewer.camera.lookAt(
+                    Cesium.Cartesian3.fromDegrees(pos[0], pos[1], pos[2]),
+                    new Cesium.Cartesian3(0, 0, 10000)
+                );
+            }
+        }
+
+        // Add event listeners to buttons
+        document.getElementById('playBtn').addEventListener('click', playTrajectory);
+        document.getElementById('pauseBtn').addEventListener('click', pauseTrajectory);
+        document.getElementById('resetBtn').addEventListener('click', resetTrajectory);
+        document.getElementById('followBtn').addEventListener('click', followMissile);
+        
+        // Test marker button
+        document.getElementById('testMarkerBtn').addEventListener('click', function() {
+            console.log('🧪 Test marker button clicked');
+            if (flightChart && trajectoryData) {
+                console.log('🧪 Creating persistent test marker at index 10...');
+                
+                // Remove any existing markers
+                flightChart.data.datasets = flightChart.data.datasets.filter(dataset => 
+                    dataset.label !== 'Current Position'
+                );
+                
+                // Create a simple test marker that won't be removed
+                const testMarkerData = new Array(trajectoryData.positions.length).fill(null);
+                testMarkerData[10] = 30000; // Force a value at index 10
+                
+                const testMarker = {
+                    label: 'Current Position',
+                    data: testMarkerData,
+                    borderColor: 'red',
+                    backgroundColor: 'red',
+                    borderWidth: 0,
+                    pointRadius: 8, // Smaller, more appropriate size
+                    pointBackgroundColor: 'red',
+                    pointBorderColor: 'white',
+                    pointBorderWidth: 2,
+                    showLine: false,
+                    order: 0,
+                    pointStyle: 'circle'
+                };
+                
+                flightChart.data.datasets.push(testMarker);
+                flightChart.update();
+                console.log('🧪 Persistent test marker created at index 10');
+                console.log('🧪 Total datasets:', flightChart.data.datasets.length);
+            } else {
+                console.log('❌ Chart or trajectory data not available');
+            }
+        });
+        
+        // Add event listeners for speed and quality controls
+        document.getElementById('speedSlider').addEventListener('input', function(e) {
+            animationSpeed = parseFloat(e.target.value);
+            document.getElementById('speedValue').textContent = animationSpeed.toFixed(1) + 'x';
+        });
+        
+        document.getElementById('qualitySlider').addEventListener('input', function(e) {
+            frameRate = parseInt(e.target.value);
+            timeStep = 1000 / frameRate;
+            document.getElementById('qualityValue').textContent = frameRate + ' FPS';
+        });
+        
+
+        
+
+        
+
+
+        // Update info panel with real data values
+        function updateInfoPanel() {
+            if (!trajectoryData) return;
+            
+            // Calculate real values from the data
+            const maxAltitude = Math.max(...trajectoryData.properties.altitude) / 1000; // Convert to km
+            const maxMach = Math.max(...trajectoryData.properties.mach);
+            const dataPoints = trajectoryData.positions.length;
+            
+            // Calculate target distance (last position to first position)
+            const launchPos = trajectoryData.positions[0];
+            const targetPos = trajectoryData.positions[trajectoryData.positions.length - 1];
+            const targetDistance = Math.sqrt(
+                Math.pow((targetPos[0] - launchPos[0]) * 111000 * Math.cos(launchPos[1] * Math.PI / 180), 2) +
+                Math.pow((targetPos[1] - launchPos[1]) * 111000, 2)
+            ) / 1000; // Convert to km
+            
+            // Update the info panel
+            document.getElementById('targetDistance').textContent = `${targetDistance.toFixed(1)} km downrange`;
+            document.getElementById('maxMach').textContent = `${maxMach.toFixed(2)} (Hypersonic!)`;
+            document.getElementById('maxAltitude').textContent = `${maxAltitude.toFixed(1)} km (Near space!)`;
+            document.getElementById('dataPoints').textContent = `${dataPoints} points`;
+        }
+
+        // Graph functionality
+        let flightChart;
+        let advancedChart;
+        let currentGraphType = 'altitude';
+        let currentAdvancedGraphType = 'heat_flux';
+
+        function initializeGraph() {
+            console.log('📊 Initializing graph...');
+            const ctx = document.getElementById('flightGraph').getContext('2d');
+            flightChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Altitude (km)',
+                        data: [],
+                        borderColor: '#4CAF50',
+                        backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0, // Hide main line points
+                        pointHoverRadius: 4 // Show on hover
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: 'white'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Time (s)',
+                                color: 'white'
+                            },
+                            ticks: {
+                                color: 'white'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Altitude (km)',
+                                color: 'white'
+                            },
+                            ticks: {
+                                color: 'white'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function initializeAdvancedGraph() {
+            console.log('🚀 Initializing advanced graph...');
+            const ctx = document.getElementById('advancedGraph').getContext('2d');
+            advancedChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Heat Flux (kW/m²)',
+                        data: [],
+                        borderColor: '#FF5722',
+                        backgroundColor: 'rgba(255, 87, 34, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 2,
+                        pointHoverRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 0
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: 'white',
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Time (s)',
+                                color: 'white',
+                                font: {
+                                    size: 12
+                                }
+                            },
+                            ticks: {
+                                color: 'white',
+                                maxTicksLimit: 10
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Heat Flux (kW/m²)',
+                                color: 'white',
+                                font: {
+                                    size: 12
+                                }
+                            },
+                            ticks: {
+                                color: 'white',
+                                maxTicksLimit: 8
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+            
+            // Test the chart immediately after creation
+            setTimeout(() => {
+                console.log('🚀 Testing advanced chart immediately after creation...');
+                if (advancedChart) {
+                    console.log('🚀 Chart created successfully, adding test data...');
+                    
+                    // Add simple test data
+                    const testData = [50, 100, 150, 200, 250, 300, 350, 400, 450, 500];
+                    const testLabels = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+                    
+                    advancedChart.data.labels = testLabels;
+                    advancedChart.data.datasets[0].data = testData;
+                    advancedChart.data.datasets[0].label = 'INIT TEST';
+                    advancedChart.data.datasets[0].borderColor = '#FF00FF';
+                    advancedChart.data.datasets[0].backgroundColor = 'rgba(255, 0, 255, 0.1)';
+                    advancedChart.options.scales.y.title.text = 'Initial Test';
+                    advancedChart.options.scales.y.min = 0;
+                    advancedChart.options.scales.y.max = 600;
+                    
+                    advancedChart.update();
+                    console.log('🚀 Initial test chart created and updated');
+                } else {
+                    console.log('❌ Advanced chart not created properly');
+                }
+            }, 500);
+        }
+
+        function showGraph(graphType) {
+            currentGraphType = graphType;
+            
+            // Update active tab
+            document.querySelectorAll('.graph-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Update chart data
+            updateGraph();
+            
+            // Force a chart update to ensure proper display
+            if (flightChart) {
+                flightChart.update();
+            }
+        }
+
+        function showAdvancedGraph(graphType) {
+            currentAdvancedGraphType = graphType;
+            
+            // Update active tab
+            document.querySelectorAll('.advanced-graph-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Update advanced chart data
+            updateAdvancedGraph();
+            
+            // Force a chart update to ensure proper display
+            if (advancedChart) {
+                advancedChart.update();
+            }
+            
+            // Update the red dot marker to show current position on new advanced graph
+            if (isPlaying && currentIndex > 0) {
+                updateAdvancedGraphMarker(Math.floor(currentIndex));
+            }
+        }
+
+        function updateGraph() {
+            if (!flightChart || !trajectoryData) {
+                console.log('❌ updateGraph: No chart or trajectory data');
+                return;
+            }
+            
+            console.log('📈 Updating graph with type:', currentGraphType);
+            const timeLabels = Array.from({length: trajectoryData.positions.length}, (_, i) => i);
+            
+            let data, label, yAxisLabel;
+            
+            switch(currentGraphType) {
+                case 'altitude':
+                    data = trajectoryData.properties.altitude || trajectoryData.positions.map(pos => pos[2] / 1000);
+                    label = 'Altitude (km)';
+                    yAxisLabel = 'Altitude (km)';
+                    break;
+                case 'velocity':
+                    data = trajectoryData.properties.velocity || [];
+                    label = 'Velocity (m/s)';
+                    yAxisLabel = 'Velocity (m/s)';
+                    break;
+                case 'mach':
+                    data = trajectoryData.properties.mach || [];
+                    label = 'Mach Number';
+                    yAxisLabel = 'Mach Number';
+                    break;
+            }
+            
+            if (data && data.length > 0) {
+                console.log('✅ Graph data loaded:', data.length, 'points, first value:', data[0], 'last value:', data[data.length - 1]);
+                flightChart.data.labels = timeLabels;
+                flightChart.data.datasets[0].data = data;
+                flightChart.data.datasets[0].label = label;
+                flightChart.options.scales.y.title.text = yAxisLabel;
+                flightChart.update();
+                console.log('🔄 Graph updated successfully');
+                
+                // Update the red dot marker to show current position on new graph
+                if (isPlaying && currentIndex > 0) {
+                    updateGraphMarker(Math.floor(currentIndex));
+                }
+            } else {
+                console.log('❌ No valid data for graph type:', currentGraphType);
+            }
+        }
+
+        function updateAdvancedGraph() {
+            console.log('🚀 === updateAdvancedGraph START ===');
+            console.log('🚀 Called with type:', currentAdvancedGraphType);
+            
+            if (!advancedChart) {
+                console.log('❌ No advancedChart');
+                return;
+            }
+            if (!trajectoryData) {
+                console.log('❌ No trajectoryData');
+                return;
+            }
+            
+            console.log('🚀 Trajectory data properties:', Object.keys(trajectoryData.properties));
+            console.log('🚀 Positions length:', trajectoryData.positions?.length);
+            
+            const timeLabels = Array.from({length: trajectoryData.positions.length}, (_, i) => i);
+            console.log('🚀 Time labels created:', timeLabels.length);
+            
+            let data, label, yAxisLabel, color;
+            
+            switch(currentAdvancedGraphType) {
+                case 'heat_flux':
+                    console.log('🚀 Processing heat_flux...');
+                    data = trajectoryData.properties.heat_flux || [];
+                    console.log('🚀 Raw heat_flux data length:', data.length);
+                    console.log('🚀 Sample heat_flux values:', data.slice(0, 5));
+                    
+                    if (data.length > 0) {
+                        // Convert W/m² to kW/m² for better readability
+                        data = data.map(val => val / 1000);
+                        console.log('🚀 Converted heat_flux data (kW/m²):', data.slice(0, 5));
+                        
+                        // Check if conversion made values too small
+                        const maxVal = Math.max(...data);
+                        if (maxVal < 10) {
+                            console.log('🚀 Values seem too small, converting to W/m² instead');
+                            data = trajectoryData.properties.heat_flux || [];
+                            label = 'Heat Flux (W/m²)';
+                            yAxisLabel = 'Heat Flux (W/m²)';
+                        } else {
+                            label = 'Heat Flux (kW/m²)';
+                            yAxisLabel = 'Heat Flux (kW/m²)';
+                        }
+                    }
+                    color = '#FF5722';
+                    break;
+                case 'surface_temp':
+                    console.log('🚀 Processing surface_temp...');
+                    data = trajectoryData.properties.surface_temp || [];
+                    console.log('🚀 Raw surface_temp data length:', data.length);
+                    console.log('🚀 Sample surface_temp values:', data.slice(0, 5));
+                    
+                    label = 'Surface Temperature (K)';
+                    yAxisLabel = 'Temperature (K)';
+                    color = '#E91E63';
+                    break;
+                case 'acceleration':
+                    console.log('🚀 Processing acceleration...');
+                    // Calculate acceleration from velocity changes
+                    data = [];
+                    if (trajectoryData.properties.velocity && trajectoryData.properties.velocity.length > 1) {
+                        const velocities = trajectoryData.properties.velocity;
+                        for (let i = 0; i < velocities.length - 1; i++) {
+                            const dv = velocities[i + 1] - velocities[i];
+                            const dt = 1; // Assuming 1 second intervals
+                            data.push(dv / dt);
+                        }
+                        data.push(data[data.length - 1] || 0); // Last point
+                    }
+                    console.log('🚀 Calculated acceleration data length:', data.length);
+                    label = 'Acceleration (m/s²)';
+                    yAxisLabel = 'Acceleration (m/s²)';
+                    color = '#9C27B0';
+                    break;
+                case 'range':
+                    console.log('🚀 Processing range...');
+                    // Calculate range from positions
+                    data = [];
+                    if (trajectoryData.positions && trajectoryData.positions.length > 0) {
+                        const launchPos = trajectoryData.positions[0];
+                        for (let i = 0; i < trajectoryData.positions.length; i++) {
+                            const pos = trajectoryData.positions[i];
+                            const dx = (pos[0] - launchPos[0]) * 111000 * Math.cos(launchPos[1] * Math.PI / 180);
+                            const dy = (pos[1] - launchPos[1]) * 111000;
+                            const range = Math.sqrt(dx * dx + dy * dy) / 1000; // Convert to km
+                            data.push(range);
+                        }
+                    }
+                    console.log('🚀 Calculated range data length:', data.length);
+                    label = 'Range (km)';
+                    yAxisLabel = 'Range (km)';
+                    color = '#E91E63';
+                    break;
+            }
+            
+            console.log('🚀 Final data array length:', data?.length);
+            console.log('🚀 Final data sample:', data?.slice(0, 5));
+            
+            if (data && data.length > 0) {
+                // Ensure data arrays match in length
+                const finalData = data.slice(0, timeLabels.length);
+                console.log('🚀 Final data after slicing:', finalData.length);
+                
+                advancedChart.data.labels = timeLabels;
+                advancedChart.data.datasets[0].data = finalData;
+                advancedChart.data.datasets[0].label = label;
+                advancedChart.data.datasets[0].borderColor = color;
+                advancedChart.data.datasets[0].backgroundColor = color.replace(')', ', 0.1)').replace('rgb', 'rgba');
+                advancedChart.options.scales.y.title.text = yAxisLabel;
+                
+                // Set proper Y-axis scaling
+                const maxVal = Math.max(...finalData);
+                const minVal = Math.min(...finalData);
+                const range = maxVal - minVal;
+                
+                console.log('🚀 Data range - Min:', minVal, 'Max:', maxVal, 'Range:', range);
+                
+                // Ensure we show the full data range with some padding
+                if (range > 0) {
+                    advancedChart.options.scales.y.min = Math.max(0, minVal - range * 0.05);
+                    advancedChart.options.scales.y.max = maxVal + range * 0.05;
+                } else {
+                    // If all values are the same, set reasonable bounds
+                    advancedChart.options.scales.y.min = 0;
+                    advancedChart.options.scales.y.max = maxVal * 1.1;
+                }
+                
+                console.log('🚀 Y-axis bounds set to:', advancedChart.options.scales.y.min, 'to', advancedChart.options.scales.y.max);
+                
+                console.log('🚀 Chart data set, updating...');
+                advancedChart.update();
+                console.log('🚀 Chart updated successfully');
+            } else {
+                console.log('❌ No data available for advanced graph type:', currentAdvancedGraphType);
+                console.log('❌ Data array:', data);
+                console.log('❌ Data length:', data?.length);
+            }
+            
+            console.log('🚀 === updateAdvancedGraph END ===');
+        }
+
+        let lastMarkerIndex = -1; // Keep track of the last position of the marker
+
+        function updateGraphMarker(currentIndex) {
+            if (!flightChart || !trajectoryData) return;
+            
+            // Only log every 10 frames to avoid spam
+            if (currentIndex % 10 === 0) {
+                console.log('🎯 updateGraphMarker called with index:', currentIndex);
+                console.log('🎯 Chart datasets before:', flightChart.data.datasets.length);
+            }
+            
+            // Check if marker already exists and is at the right position
+            const existingMarker = flightChart.data.datasets.find(dataset => 
+                dataset.label === 'Current Position'
+            );
+            
+            if (existingMarker && existingMarker.data[currentIndex] !== null && existingMarker.data[currentIndex] !== undefined) {
+                // Marker already exists and is at the right position, don't recreate
+                if (currentIndex % 10 === 0) {
+                    console.log('🎯 Marker already exists at correct position, skipping update');
+                }
+                return;
+            }
+            
+            // Remove any existing marker datasets
+            flightChart.data.datasets = flightChart.data.datasets.filter(dataset => 
+                dataset.label !== 'Current Position'
+            );
+            
+            // Create marker data array
+            const markerData = new Array(trajectoryData.positions.length).fill(null);
+            
+            // Get the actual value from the main dataset for the current position
+            if (currentIndex < trajectoryData.positions.length) {
+                const mainDataset = flightChart.data.datasets[0];
+                if (mainDataset && mainDataset.data && currentIndex < mainDataset.data.length) {
+                    const value = mainDataset.data[currentIndex];
+                    if (value !== null && value !== undefined) {
+                        markerData[currentIndex] = value;
+                    }
+                }
+            }
+            
+            // Force create a visible marker even if main data is missing
+            if (markerData.every(val => val === null)) {
+                if (currentIndex % 10 === 0) {
+                    console.log('🎯 No main data found, creating forced marker');
+                }
+                // Use a simple value based on current index for testing
+                markerData[currentIndex] = 10000 + (currentIndex * 1000);
+            }
+            
+            // Add the marker dataset
+            const markerDataset = {
+                label: 'Current Position',
+                data: markerData,
+                borderColor: 'red',
+                backgroundColor: 'red',
+                borderWidth: 0,
+                pointRadius: 8, // Smaller, more appropriate size
+                pointBackgroundColor: 'red',
+                pointBorderColor: 'white',
+                pointBorderWidth: 2,
+                showLine: false,
+                order: 0,
+                pointStyle: 'circle'
+            };
+            
+            flightChart.data.datasets.push(markerDataset);
+            
+            if (currentIndex % 10 === 0) {
+                console.log('🎯 Marker dataset added, total datasets:', flightChart.data.datasets.length);
+                console.log('🎯 Marker value at current index:', markerData[currentIndex]);
+            }
+            
+            // Use a more aggressive update mode
+            flightChart.update('none');
+        }
+
+        function updateAdvancedGraphMarker(currentIndex) {
+            if (!advancedChart || !trajectoryData) return;
+            
+            // Only log every 10 frames to avoid spam
+            if (currentIndex % 10 === 0) {
+                console.log('🚀 updateAdvancedGraphMarker called with index:', currentIndex);
+                console.log('🚀 Advanced chart datasets before:', advancedChart.data.datasets.length);
+            }
+            
+            // Remove any existing marker datasets
+            advancedChart.data.datasets = advancedChart.data.datasets.filter(dataset => 
+                dataset.label !== 'Current Position'
+            );
+            
+            // Create marker data array
+            const markerData = new Array(trajectoryData.positions.length).fill(null);
+            
+            // Get the actual value from the main dataset for the current position
+            if (currentIndex < trajectoryData.positions.length) {
+                const mainDataset = advancedChart.data.datasets[0];
+                if (mainDataset && mainDataset.data && currentIndex < mainDataset.data.length) {
+                    const value = mainDataset.data[currentIndex];
+                    if (value !== null && value !== undefined) {
+                        markerData[currentIndex] = value;
+                    }
+                }
+            }
+            
+            // Force create a visible marker even if main data is missing
+            if (markerData.every(val => val === null)) {
+                if (currentIndex % 10 === 0) {
+                    console.log('🚀 No main data found, creating forced marker for advanced graph');
+                }
+                // Use a simple value based on current index for testing
+                markerData[currentIndex] = 1000 + (currentIndex * 100);
+            }
+            
+            // Add the marker dataset
+            const markerDataset = {
+                label: 'Current Position',
+                data: markerData,
+                borderColor: 'red',
+                backgroundColor: 'red',
+                borderWidth: 0,
+                pointRadius: 8, // Match main graph marker size
+                pointBackgroundColor: 'red',
+                pointBorderColor: 'white',
+                pointBorderWidth: 2,
+                showLine: false,
+                order: 0,
+                pointStyle: 'circle'
+            };
+            
+            advancedChart.data.datasets.push(markerDataset);
+            
+            if (currentIndex % 10 === 0) {
+                console.log('🚀 Advanced marker dataset added, total datasets:', advancedChart.data.datasets.length);
+                console.log('🚀 Advanced marker value at current index:', markerData[currentIndex]);
+            }
+            
+            // Use full update instead of 'none' for better reliability
+            advancedChart.update();
+        }
+
+        // Function to update real-time display
+        function updateRealTimeDisplay(currentIndex, totalTime) {
+            // Calculate simulation time
+            const currentTime = (currentIndex / trajectoryData.positions.length) * totalTime;
+            const progress = (currentIndex / trajectoryData.positions.length) * 100;
+            
+            // Update display elements
+            const simTimeElement = document.getElementById('sim-time');
+            const progressElement = document.getElementById('flight-progress');
+            
+            if (simTimeElement) {
+                simTimeElement.textContent = currentTime.toFixed(1) + 's';
+            }
+            
+            if (progressElement) {
+                progressElement.textContent = progress.toFixed(1) + '%';
+            }
+        }
+
+        // Function to update current position display
+        function updateCurrentPosition(position) {
+            const currentPosElement = document.getElementById('current-pos');
+            if (currentPosElement) {
+                currentPosElement.textContent = `${position[0].toFixed(4)}°E, ${position[1].toFixed(4)}°N, ${(position[2]/1000).toFixed(1)} km`;
+            }
+        }
+
+        // Debug function to check chart state
+        function debugChart() {
+            console.log('🔍 === CHART DEBUG INFO ===');
+            if (flightChart) {
+                console.log('📊 Chart exists:', !!flightChart);
+                console.log('📊 Datasets count:', flightChart.data.datasets.length);
+                console.log('📊 Dataset labels:', flightChart.data.datasets.map(d => d.label));
+                console.log('📊 Main dataset data length:', flightChart.data.datasets[0]?.data?.length);
+                console.log('📊 Main dataset sample values:', flightChart.data.datasets[0]?.data?.slice(0, 10));
+            } else {
+                console.log('❌ Chart not initialized');
+            }
+            if (trajectoryData) {
+                console.log('📈 Trajectory data exists:', !!trajectoryData);
+                console.log('📈 Positions count:', trajectoryData.positions.length);
+                console.log('📈 Properties available:', Object.keys(trajectoryData.properties));
+            } else {
+                console.log('❌ Trajectory data not loaded');
+            }
+            console.log('🔍 === END DEBUG INFO ===');
+        }
+
+        console.log('🚀 Hypersonic Missile Trajectory App Loaded!');
+        console.log('✅ Using Cesium 1.95 (stable version)');
+        console.log('✅ Real 6-DOF simulation data from trajectory_rom_real.py');
+        console.log('✅ Launch location: Taiwan Strait (24.0°N, 120.0°E)');
+        console.log('✅ Use controls to animate the missile along the trajectory');
+        console.log('✅ Interactive graphs showing altitude, velocity, and Mach number');
+        console.log('✅ Real-time smooth animation with 60 FPS target');
+        console.log('✅ Adjustable speed and quality controls');
+        console.log('🔍 Type "debugChart()" in console to check chart state');
+    </script>
+</body>
+</html>

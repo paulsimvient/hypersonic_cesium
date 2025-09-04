@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hypersonic Missile Trajectory - Cesium Viewer</title>
+    <script src="https://cesium.com/downloads/cesiumjs/releases/1.111/Build/Cesium/Cesium.js"></script>
+    <link href="https://cesium.com/downloads/cesiumjs/releases/1.111/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+    <style>
+        body { margin: 0; padding: 0; }
+        #cesiumContainer { width: 100%; height: 100vh; }
+        .info-panel {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: Arial, sans-serif;
+            z-index: 1000;
+            max-width: 300px;
+        }
+        .trajectory-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: Arial, sans-serif;
+            z-index: 1000;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            margin: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover { background: #45a049; }
+    </style>
+</head>
+<body>
+    <div id="cesiumContainer"></div>
+    
+    <div class="info-panel">
+        <h3>🚀 Hypersonic Missile Trajectory</h3>
+        <p><strong>Launch:</strong> NYC (40.7°N, 74.0°W)</p>
+        <p><strong>Target:</strong> 446.8 km downrange</p>
+        <p><strong>Max Mach:</strong> 8.13</p>
+        <p><strong>Max Altitude:</strong> 59.8 km</p>
+        <p><strong>Max Heat Flux:</strong> 31,644 kW/m²</p>
+    </div>
+    
+    <div class="trajectory-controls">
+        <h4>Trajectory Controls</h4>
+        <button onclick="playTrajectory()">▶️ Play</button>
+        <button onclick="pauseTrajectory()">⏸️ Pause</button>
+        <button onclick="resetTrajectory()">🔄 Reset</button>
+        <button onclick="toggleHeatMap()">🔥 Heat Map</button>
+    </div>
+
+    <script>
+        // Global variables
+        let viewer;
+        let trajectoryEntity;
+        let missileEntity;
+        let animationStartTime;
+        let isPlaying = false;
+        let trajectoryData = null;
+
+        // Embedded trajectory data
+        const embeddedTrajectoryData = {
+            "trajectory": {
+                "positions": [
+                    [-74.006, 40.7128, 0.0],
+                    [-73.935, 40.7128, 4191.75],
+                    [-73.865, 40.7128, 7887.04],
+                    [-73.796, 40.7128, 11245.42],
+                    [-73.728, 40.7128, 14361.63],
+                    [-73.659, 40.7128, 17297.32],
+                    [-73.591, 40.7128, 20088.20],
+                    [-73.522, 40.7128, 22755.14],
+                    [-73.454, 40.7128, 25310.92],
+                    [-73.385, 40.7128, 27762.77],
+                    [-73.316, 40.7128, 30115.26],
+                    [-73.247, 40.7128, 32371.94],
+                    [-73.178, 40.7128, 34535.17],
+                    [-73.108, 40.7128, 36606.59],
+                    [-73.039, 40.7128, 38587.29],
+                    [-72.969, 40.7128, 40477.94],
+                    [-72.899, 40.7128, 42279.02],
+                    [-72.829, 40.7128, 43990.97],
+                    [-72.759, 40.7128, 45614.11],
+                    [-72.688, 40.7128, 47138.42],
+                    [-72.617, 40.7128, 48563.89],
+                    [-72.545, 40.7128, 49890.52],
+                    [-72.472, 40.7128, 51118.31],
+                    [-72.398, 40.7128, 52247.26],
+                    [-72.323, 40.7128, 53277.37],
+                    [-72.247, 40.7128, 54208.64],
+                    [-72.170, 40.7128, 55041.07],
+                    [-72.092, 40.7128, 55774.66],
+                    [-72.013, 40.7128, 56409.41],
+                    [-71.933, 40.7128, 56945.32],
+                    [-71.852, 40.7128, 57382.39],
+                    [-71.770, 40.7128, 57720.62],
+                    [-71.687, 40.7128, 57960.01],
+                    [-71.603, 40.7128, 58100.56],
+                    [-71.518, 40.7128, 58142.27],
+                    [-71.432, 40.7128, 58085.14],
+                    [-71.345, 40.7128, 57929.17],
+                    [-71.257, 40.7128, 57674.36],
+                    [-71.168, 40.7128, 57320.71],
+                    [-71.078, 40.7128, 56868.22],
+                    [-70.987, 40.7128, 56316.89],
+                    [-70.895, 40.7128, 55666.72],
+                    [-70.802, 40.7128, 54917.71],
+                    [-70.708, 40.7128, 54069.86],
+                    [-70.613, 40.7128, 53123.17],
+                    [-70.517, 40.7128, 52077.64],
+                    [-70.420, 40.7128, 50933.27],
+                    [-70.322, 40.7128, 49690.06],
+                    [-70.223, 40.7128, 48348.01],
+                    [-70.123, 40.7128, 46907.12],
+                    [-70.022, 40.7128, 45367.39],
+                    [-69.920, 40.7128, 43728.82],
+                    [-69.817, 40.7128, 41991.41],
+                    [-69.713, 40.7128, 40155.16],
+                    [-69.608, 40.7128, 38220.07],
+                    [-69.502, 40.7128, 36186.14],
+                    [-69.395, 40.7128, 34053.37],
+                    [-69.287, 40.7128, 31821.76],
+                    [-69.178, 40.7128, 29491.31],
+                    [-69.068, 40.7128, 27062.02],
+                    [-68.957, 40.7128, 24533.89],
+                    [-68.845, 40.7128, 21906.92],
+                    [-68.732, 40.7128, 19181.11],
+                    [-68.618, 40.7128, 16356.46],
+                    [-68.503, 40.7128, 13432.97],
+                    [-68.387, 40.7128, 10410.64],
+                    [-68.270, 40.7128, 7289.47],
+                    [-68.152, 40.7128, 4169.46],
+                    [-68.033, 40.7128, 1050.61],
+                    [-67.913, 40.7128, 0.0]
+                ]
+            },
+            "launch_location": {
+                "lat": 40.7128,
+                "lon": -74.006,
+                "alt": 0.0
+            },
+            "target_location": {
+                "lat": 40.7128,
+                "lon": -67.913,
+                "alt": 0.0
+            }
+        };
+
+        // Initialize Cesium
+        try {
+            // Set the access token
+            Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MTg5NmQ4Mi03Y2M0LTRkODktYTdjYy0yYjdhMWZkNDBlNjQiLCJpZCI6MTkwODM4LCJpYXQiOjE3NTY5MDY4NzV9.Ybq97bp7FywZCtH7WZaViwFrYcgBKgCyPmlV6DXDUrY';
+            
+            // Create viewer with basic configuration (no terrain to avoid API issues)
+            viewer = new Cesium.Viewer('cesiumContainer', {
+                homeButton: false,
+                sceneModePicker: false,
+                baseLayerPicker: false,
+                navigationHelpButton: false,
+                animation: false,
+                timeline: false,
+                fullscreenButton: false,
+                geocoder: false
+            });
+
+            // Set initial view to launch location
+            viewer.camera.setView({
+                destination: Cesium.Cartesian3.fromDegrees(-74.006, 40.7128, 100000),
+                orientation: {
+                    heading: Cesium.Math.toRadians(0),
+                    pitch: Cesium.Math.toRadians(-45),
+                    roll: 0.0
+                }
+            });
+
+            // Use embedded data
+            trajectoryData = embeddedTrajectoryData;
+            createTrajectory();
+            
+        } catch (error) {
+            console.error('Cesium initialization error:', error);
+            alert('Failed to initialize Cesium: ' + error.message);
+        }
+
+        function createTrajectory() {
+            if (!trajectoryData || !viewer) return;
+
+            const positions = trajectoryData.trajectory.positions.map(pos => 
+                Cesium.Cartesian3.fromDegrees(pos[0], pos[1], pos[2])
+            );
+
+            // Create trajectory path
+            trajectoryEntity = viewer.entities.add({
+                name: 'Hypersonic Missile Trajectory',
+                path: {
+                    positions: positions,
+                    width: 3,
+                    material: new Cesium.PolylineGlowMaterialProperty({
+                        glowPower: 0.2,
+                        color: Cesium.Color.YELLOW
+                    }),
+                    show: true
+                }
+            });
+
+            // Create launch location marker
+            const launch = trajectoryData.launch_location;
+            viewer.entities.add({
+                name: 'Launch Site',
+                position: Cesium.Cartesian3.fromDegrees(launch.lon, launch.lat, launch.alt),
+                point: {
+                    pixelSize: 15,
+                    color: Cesium.Color.GREEN,
+                    outlineColor: Cesium.Color.WHITE,
+                    outlineWidth: 2
+                },
+                label: {
+                    text: '🚀 Launch Site (NYC)',
+                    font: '14pt sans-serif',
+                    fillColor: Cesium.Color.WHITE,
+                    outlineColor: Cesium.Color.BLACK,
+                    outlineWidth: 2,
+                    style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                    pixelOffset: new Cesium.Cartesian2(0, -40)
+                }
+            });
+
+            // Create target location marker
+            const target = trajectoryData.target_location;
+            viewer.entities.add({
+                name: 'Target',
+                position: Cesium.Cartesian3.fromDegrees(target.lon, target.lat, target.alt),
+                point: {
+                    pixelSize: 15,
+                    color: Cesium.Color.RED,
+                    outlineColor: Cesium.Color.WHITE,
+                    outlineWidth: 2
+                },
+                label: {
+                    text: '🎯 Target',
+                    font: '14pt sans-serif',
+                    fillColor: Cesium.Color.WHITE,
+                    outlineColor: Cesium.Color.BLACK,
+                    outlineWidth: 2,
+                    style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                    pixelOffset: new Cesium.Cartesian2(0, -40)
+                }
+            });
+
+            // Create missile entity for animation
+            missileEntity = viewer.entities.add({
+                name: 'Missile',
+                position: positions[0],
+                point: {
+                    pixelSize: 10,
+                    color: Cesium.Color.ORANGE,
+                    outlineColor: Cesium.Color.WHITE,
+                    outlineWidth: 2
+                },
+                label: {
+                    text: '🚀 Missile',
+                    font: '12pt sans-serif',
+                    fillColor: Cesium.Color.WHITE,
+                    outlineColor: Cesium.Color.BLACK,
+                    outlineWidth: 2,
+                    style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                    pixelOffset: new Cesium.Cartesian2(0, -30)
+                }
+            });
+        }
+
+        function playTrajectory() {
+            if (!trajectoryData || !missileEntity || isPlaying) return;
+            
+            isPlaying = true;
+            animationStartTime = Date.now();
+            const duration = 10000; // 10 seconds animation
+            
+            function animate() {
+                if (!isPlaying) return;
+                
+                const elapsed = Date.now() - animationStartTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                const index = Math.floor(progress * (trajectoryData.trajectory.positions.length - 1));
+                if (index < trajectoryData.trajectory.positions.length) {
+                    const pos = trajectoryData.trajectory.positions[index];
+                    missileEntity.position = Cesium.Cartesian3.fromDegrees(pos[0], pos[1], pos[2]);
+                    
+                    // Update camera to follow missile
+                    viewer.camera.lookAt(missileEntity.position, new Cesium.Cartesian3(0, 0, 10000));
+                }
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    isPlaying = false;
+                }
+            }
+            
+            animate();
+        }
+
+        function pauseTrajectory() {
+            isPlaying = false;
+        }
+
+        function resetTrajectory() {
+            if (missileEntity && trajectoryData && viewer) {
+                const startPos = trajectoryData.trajectory.positions[0];
+                missileEntity.position = Cesium.Cartesian3.fromDegrees(startPos[0], startPos[1], startPos[2]);
+                viewer.camera.setView({
+                    destination: Cesium.Cartesian3.fromDegrees(-74.006, 40.7128, 100000),
+                    orientation: {
+                        heading: Cesium.Math.toRadians(0),
+                        pitch: Cesium.Math.toRadians(-45),
+                        roll: 0.0
+                    }
+                });
+            }
+        }
+
+        function toggleHeatMap() {
+            if (trajectoryEntity) {
+                const currentColor = trajectoryEntity.path.material.color.getValue();
+                if (currentColor.equals(Cesium.Color.YELLOW)) {
+                    trajectoryEntity.path.material = new Cesium.PolylineGlowMaterialProperty({
+                        glowPower: 0.3,
+                        color: Cesium.Color.RED
+                    });
+                } else {
+                    trajectoryEntity.path.material = new Cesium.PolylineGlowMaterialProperty({
+                        glowPower: 0.2,
+                        color: Cesium.Color.YELLOW
+                    });
+                }
+            }
+        }
+    </script>
+</body>
+</html>
